@@ -1,0 +1,111 @@
+@extends('layouts.app')
+
+@section('title', 'Ajouter un Échantillon')
+
+@section('content')
+<div class="container py-4">
+    <h2 class="mb-4 text-success">➕ Ajouter un Échantillon</h2>
+
+    {{-- Message d'erreurs --}}
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <strong>Veuillez corriger les erreurs :</strong>
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form action="{{ route('echantillons.store') }}" method="POST">
+        @csrf
+
+        <div class="mb-3">
+            <label for="client_id" class="form-label">Client (BPR)</label>
+            <select name="client_id" id="client_id" class="form-select" required>
+                <option value="">-- Choisir un client --</option>
+                @foreach ($clients as $client)
+                    <option value="{{ $client->id }}" {{ old('client_id') == $client->id ? 'selected' : '' }}>
+                        {{ $client->bpr }} - {{ $client->nom_societe }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="date" class="form-label">Date</label>
+            <input type="date" name="date" id="date" class="form-control" value="{{ old('date') }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="code_produit" class="form-label">Code Produit</label>
+            <select name="code_produit" id="code_produit" class="form-select" required>
+                <option value="">-- Choisir un produit --</option>
+                @foreach ($produits as $produit)
+                    <option 
+                        value="{{ $produit->code_produit }}" 
+                        data-designation="{{ $produit->designation }}"
+                        data-prix="{{ number_format($produit->prix_unitaire, 3, '.', '') }}"
+                        {{ old('code_produit') == $produit->code_produit ? 'selected' : '' }}>
+                        {{ $produit->code_produit }} - {{ $produit->designation }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label for="designation" class="form-label">Désignation</label>
+            <input type="text" name="designation" id="designation" class="form-control" value="{{ old('designation') }}" readonly required>
+        </div>
+
+        <div class="mb-3">
+            <label for="quantite" class="form-label">Quantité</label>
+            <input type="number" step="0.01" min="0" name="quantite" id="quantite" class="form-control" value="{{ old('quantite') }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="prix_unitaire" class="form-label">Prix Unitaire</label>
+            <input type="number" step="0.001" min="0" name="prix_unitaire" id="prix_unitaire" class="form-control" value="{{ old('prix_unitaire') }}" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="montant_htva" class="form-label">Montant HTVA</label>
+            <input type="text" name="montant_htva" id="montant_htva" class="form-control" value="{{ old('montant_htva') }}" readonly>
+        </div>
+
+        <button type="submit" class="btn btn-success">Ajouter</button>
+        <a href="{{ route('echantillons.index') }}" class="btn btn-secondary ms-2">Annuler</a>
+    </form>
+</div>
+
+{{-- Script JS pour auto-remplir désignation et montant --}}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selectProduit = document.getElementById('code_produit');
+    const designationInput = document.getElementById('designation');
+    const prixInput = document.getElementById('prix_unitaire');
+    const quantiteInput = document.getElementById('quantite');
+    const montantInput = document.getElementById('montant_htva');
+
+    function updateDesignation() {
+        const selectedOption = selectProduit.options[selectProduit.selectedIndex];
+        designationInput.value = selectedOption.getAttribute('data-designation') || '';
+        prixInput.value = selectedOption.getAttribute('data-prix') || '0.000';
+        updateMontant();
+    }
+
+    function updateMontant() {
+        const qte = parseFloat(quantiteInput.value.replace(',', '.')) || 0;
+        const prix = parseFloat(prixInput.value.replace(',', '.')) || 0;
+        montantInput.value = (qte * prix).toFixed(3);
+    }
+
+    selectProduit.addEventListener('change', updateDesignation);
+    quantiteInput.addEventListener('input', updateMontant);
+    prixInput.addEventListener('input', updateMontant);
+
+    updateDesignation();
+});
+</script>
+@endsection
